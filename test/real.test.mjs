@@ -1,0 +1,13 @@
+// node test/real.test.mjs [class ...]: real performance. The cars of a class in the order they had, every one of them gets round
+// alone, and a mixed field, sorted by pace on the grid, races without knocking itself off the road.
+import { readFileSync } from 'node:fs';
+const { Track } = await import('../src/track.js'), { MODELS, modelsOf } = await import('../src/cars.js'), { Race } = await import('../src/race.js'), { real, isReal } = await import('../src/real.js');
+const WHERE = { formula: 'track03', proto: 'track12', gt: 'track02', v8: 'track02', saloon: 'track02', touring: 'track10', club: 'track10', bike: 'track13', super: 'track02', dream: 'track02', hill: 'track02', gp: 'track13' }, ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(WHERE); let bad = 0; const ok = (c, t) => { console.log(c ? '  ok ' : '  BAD', t); if (!c) bad++; };
+for (const cls of ids) { const t = new Track(JSON.parse(readFileSync(new URL(`../data/${WHERE[cls]}.json`, import.meta.url)))), L = modelsOf(cls), rows = [];
+  ok(L.every((m) => isReal(m.id)), `${cls}: figures for all ${L.length}`);
+  for (const m of L) for (const arcade of [false, true]) { const r = new Race(t, m, { mode: 'trial', demo: true, level: 'ace', own: true, arcade, rng: () => .5 }), e = r.player; let off = 0, hit = 0; while (!e.laps.length && r.time < 400) { r.step(); if (Math.abs(e.car.off) > t.hw + .9) off++; if (e.car.hit > .1) hit++; } if (!arcade) rows.push([m.id, e.laps[0]]); if (!e.laps.length || off > 60 || hit) ok(false, `${m.id} ${arcade ? 'arcade' : 'sim'}: ${e.laps[0]?.toFixed(1)} s, off ${(off / 240).toFixed(1)} s, hit ${hit}`); }
+  rows.sort((a, b) => a[1] - b[1]); console.log(`       ${rows.map(([id, s]) => `${id} ${s?.toFixed(1)}`).join('  ')}`);
+  for (const me of [rows[0][0], rows.at(-1)[0]]) { const r = new Race(t, [MODELS[me], ...L.filter((m) => m.id !== me)], { mode: 'race', demo: true, laps: 4, own: true, arcade: true, rng: () => .5 }), grid = r.entries.map((e) => e.car.spec.id), at = r.entries.indexOf(r.player); let off = 0, bump = 0, gone = 0; const lost = new Set();
+    while (r.time < 330) { r.step(); for (const v of r.events.splice(0)) if (v.type === 'bump' && v.v > 4) bump++; for (const e of r.entries) if (Math.abs(e.car.off) > t.hw + 1.2) off++; } for (const e of r.entries) if (e.car.dist < t.length * 1.2 || Math.abs(e.car.u) < 3 && !e.done) { gone++; lost.add(e.car.spec.id); }
+    ok(!gone && off / 240 / r.entries.length < 2.5 && bump < 12, `${cls} race in ${me}: starts ${at + 1}. of ${grid.length}, now ${r.player.pos}., off ${(off / 240 / r.entries.length).toFixed(1)} s a car, hard knocks ${bump}${gone ? `, stuck: ${[...lost]}` : ''}`); } }
+if (bad) { console.error(bad, 'problem(s)'); process.exit(1); }

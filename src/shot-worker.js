@@ -1,0 +1,2 @@
+// Turns a screenshot into a PNG beside the game, so that driving goes on meanwhile (canvas.toBlob waits up to a second and holds the game up).
+onmessage = async ({ data: { id, map } }) => { try { const c = new OffscreenCanvas(map.width, map.height); c.getContext('2d').drawImage(map, 0, 0); map.close(); postMessage({ id, blob: await c.convertToBlob({ type: 'image/png' }) }); } catch (e) { postMessage({ id, bad: String(e) }); } };

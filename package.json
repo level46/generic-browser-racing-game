@@ -1,0 +1,1 @@
+{ "name": "generic-browser-racing-game", "private": true, "license": "MIT", "type": "module", "scripts": { "start": "python3 serve.py", "phone": "python3 serve.py 8011 --phone", "test": "node test/all.mjs" } }

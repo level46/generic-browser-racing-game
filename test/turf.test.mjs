@@ -1,0 +1,21 @@
+// node test/turf.test.mjs: a motorcycle on the grass: harmless, or something that throws the rider off, as chosen in the menu.
+import { readFileSync } from 'node:fs'; import { Track } from '../src/track.js'; import { MODELS } from '../src/cars.js'; import { Race } from '../src/race.js';
+let bad = 0; const ok = (v, t) => { console.log(v ? '  ok ' : '  BAD', t); if (!v) bad++; }, t = new Track(JSON.parse(readFileSync(new URL('../data/track12.json', import.meta.url))));
+// the longest, straightest and widest grass beside the road
+let g = 0, len = 0; for (let i = 0; i < t.n; i++) { let k = 0; while (k < 150 && Math.abs(t.lkap[t.at(i + k)]) < 1 / 400 && t.wl[t.at(i + k)] > t.hw + 5 && t.surface(t.at(i + k), t.hw + 2.5) === 2) k++; if (k > len) { len = k; g = i; } } ok(len * t.ds > 80, `a grass strip ${Math.round(len * t.ds)} m long at ${Math.round(g * t.ds)} m`);
+// put there with these hands on the bars. Says when it fell, how fast it was in the end and how far it snaked.
+const go = (turf, { car = 'bike01', aids = 1, arcade = true, speed = 40, secs = 3, hand = {} } = {}) => {
+  const r = new Race(t, MODELS[car], { mode: 'trial', aids, arcade, turf, rng: () => .5 }), c = r.player.car; while (r.time < .3) r.step(); c.place(g * t.ds, t.hw + 2.5, speed); let fell = null, most = 0;
+  for (let i = 0; i < secs * 240; i++) { Object.assign(r.input, { throttle: 0, brake: 0, steer: 0 }, hand); r.step(); most = Math.max(most, c.upset ?? 0); if (c.fell && fell === null) { fell = i / 240; break; } }
+  return { fell, u: c.u, most, off: c.off };
+}, say = (q) => `${q.fell === null ? 'stays up' : `falls after ${q.fell.toFixed(2)} s`}, ${(q.u * 3.6).toFixed(0)} km/h, upset ${q.most.toFixed(2)}`;
+for (const arcade of [true, false]) { console.log(arcade ? 'arcade' : 'simulation'); const G = {}; for (const [name, o] of Object.entries({ 'rolling out at 145': {}, 'full brakes at 145': { hand: { brake: 1 } }, 'full gas at 145': { hand: { throttle: 1 } }, 'full lean at 110': { speed: 30, hand: { steer: 1 } }, 'at 250': { speed: 70, secs: 2 }, 'gently at 60': { speed: 17, hand: { throttle: .3 } }, 'full lean, full help': { speed: 30, aids: 2, hand: { steer: 1 } }, 'hands off, full help, 145': { aids: 2 } })) for (const k of ['off', 'mild', 'mid', 'hard']) { const q = (G[`${name} ${k}`] = go(k, { arcade, ...o })); console.log(`     ${name.padEnd(26)} ${k.padEnd(5)} ${say(q)}`); }
+  const f = (k) => G[k].fell; for (const k in G) if (k.endsWith(' off')) ok(f(k) === null && !G[k].most, `${k}: nothing happens`);
+  ok(['mild', 'mid', 'hard'].every((k) => f(`gently at 60 ${k}`) === null), 'ridden gently it stays up at every level'); ok(f('rolling out at 145 mild') === null && f('rolling out at 145 mid') === null, 'rolling out stays up when mild or medium'); ok(f('full brakes at 145 mid') > .4 && f('full lean at 110 mid') > .4, 'medium: braking or leaning hard throws the rider off, not at once'); ok(f('full brakes at 145 hard') < f('full brakes at 145 mid') && f('rolling out at 145 hard') !== null, 'severe: sooner, and by going too fast as well');
+  ok(G['rolling out at 145 off'].u - 1 > G['rolling out at 145 mild'].u && G['rolling out at 145 mild'].u - 1 > G['rolling out at 145 mid'].u, 'the grass costs more speed the higher the level'); }
+// A car is not thrown off, but the grass takes speed: the more the higher the level, and even a weak one always gets going again.
+for (const arcade of [true, false]) for (const car of ['formula01', 'gt01', 'road03']) {
+  const end = (turf, speed, throttle, secs = 1) => go(turf, { car, arcade, aids: 0, speed, secs, hand: { throttle } }).u * 3.6, L = ['off', 'mild', 'mid', 'hard'], gas = L.map((k) => end(k, 55, 1)), roll = L.map((k) => end(k, 55, 0)), from = L.map((k) => end(k, 0, 1, 4)), n = (l) => l.map((v) => v.toFixed(0)).join(', ');
+  ok([gas, roll].every((l) => l.every((v, i) => !i || v < l[i - 1] - 3)), `${car}, ${arcade ? 'arcade' : 'simulation'}: 198 km/h, a second later with full gas ${n(gas)}, rolling ${n(roll)}`); ok(gas[2] < 190 && gas[3] < 175, `${car}: from medium on it gets slower even with full gas`); ok(from[3] > 7 && from[3] > from[0] * .4, `${car}: gets away from standing on it at every level: ${n(from)} km/h after 4 s`);
+}
+if (bad) { console.error(bad, 'problem(s)'); process.exit(1); }

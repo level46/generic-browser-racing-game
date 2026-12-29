@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-v="38">
+<head>
+<meta charset="utf-8" />
+<!-- Only this folder's own files may run. The sha256 is that of the import map below: test/safe.test.mjs says if it no longer fits. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+mly31C+QQSAeXrtrKLIXFjPzAin+3Nu2O5/lqJcZv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="referrer" content="no-referrer" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#10182e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Generic Browser Racing Game</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="tab.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="stylesheet" href="style.css" />
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<main id="menu">
+  <header>
+    <img class="mark" src="logo.svg" alt="Generic Browser Racing Game" width="112" height="60" />
+    <div class="seg" role="radiogroup" aria-label="Session" id="mode"><button data-v="race">Race</button><button data-v="trial">Time trial</button><button data-v="free">Free driving</button></div>
+    <span id="padName" role="status"></span>
+    <button class="pill" type="button" data-install hidden>Install</button>
+    <button class="pill" id="champBtn">Championship</button>
+    <button class="pill" id="optionsBtn">Options</button>
+    <button class="pill" id="keysBtn">Controls</button>
+  </header>
+  <nav id="quick" aria-label="Quick start"><button id="quickBtn">Quick race</button><button id="dayBtn">Today's challenge</button><button id="lessonBtn">Driving lesson</button><button id="goalsBtn">Medals and cars</button></nav>
+  <section id="hero" class="tile">
+    <canvas id="relief" aria-hidden="true"></canvas>
+    <div id="title"><h1 id="cName"></h1><p id="cPlace"></p><button class="pill" id="heldBtn" hidden></button><button class="pill" id="duelBtn" hidden>Compare two cars</button></div>
+    <dl id="facts"></dl>
+  </section>
+  <section id="setup" class="tile">
+    <div class="dial wide" id="ease"><p><span>Difficulty</span><b></b></p><input type="range" min="0" max="2" step="1" aria-label="Difficulty" aria-describedby="easeTip" /><div class="stops"><span data-v="easy">Easy</span><span data-v="medium">Medium</span><span data-v="hard">Difficult</span></div><small id="easeTip" role="status"></small></div>
+    <div class="dial wide x" id="handling"><p><span>Handling</span><b></b></p><input type="range" min="0" max="1" step="1" aria-label="Handling" aria-describedby="handTip" /><div class="stops"><span data-v="arcade">Arcade</span><span data-v="sim">Simulation</span></div><small id="handTip" role="status"></small></div>
+    <div class="dial wide x" id="kind"><p><span>Physics model</span><b></b></p><input type="range" min="0" max="3" step="1" aria-label="Physics model" aria-describedby="kindTip" /><div class="stops"><span data-v="axles">Two axles</span><span data-v="four">Four wheels</span><span data-v="full">Full physics</span><span data-v="plus">Plus</span></div><small id="kindTip" role="status"></small></div>
+    <div class="dial wide x" id="airDial"><p><span>Air temperature</span><b></b></p><input type="range" min="0" max="8" step="1" aria-label="Air temperature" aria-describedby="airTip" /><div class="stops"><span data-v="auto">Auto</span><span data-v="0">0</span><span data-v="5">5</span><span data-v="10">10</span><span data-v="15">15</span><span data-v="22">22</span><span data-v="30">30</span><span data-v="35">35</span><span data-v="40">40</span></div><small id="airTip" role="status"></small></div>
+    <h2 class="x wide" id="part0">Race</h2>
+    <label id="lapsL">Laps<select id="laps"></select></label>
+    <label id="weekendL" class="x">Weekend<select id="weekend"><option value="off">Race only</option><option value="quali">Qualifying</option><option value="knock">Q1, Q2, Q3</option><option value="full">Practice + Q1, Q2, Q3</option></select></label>
+    <label id="pitsL" class="x">Wear and fuel<select id="pits"><option value="off">Off</option><option value="worn">Without a stop</option><option value="tyres">Stops for tyres</option><option value="fuel">Stops for tyres and fuel</option></select></label>
+    <label id="tyreL" class="x">Tyres at the start<select id="tyre"><option value="auto">Recommended</option><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="inter">Intermediate</option><option value="rain">Rain tyres</option></select></label>
+    <label id="levelL" class="x">Rivals<select id="level"><option value="club">Club</option><option value="pro">Pro</option><option value="ace">Ace</option></select></label>
+    <label id="ghostL">Ghost<select id="ghost"><option value="on">On</option><option value="off">Off</option></select></label>
+    <label>Light<select id="light"><option value="day">Day</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
+    <label>Weather<select id="weather"><option value="dry">Dry</option><option value="light">Light rain</option><option value="heavy">Heavy rain</option><option value="change">Changeable</option></select></label>
+    <label id="playersL">Players<button id="playersBtn" class="pick"></button></label>
+    <h2 class="x wide" id="part1">Traffic and autopilot</h2>
+    <label id="trafficL">Traffic<select id="traffic"><option value="off">None</option><option value="light">Little</option><option value="normal">Normal</option><option value="heavy">Heavy</option></select></label>
+    <label id="mixL">Who drives there<select id="mix"><option value="cars">Without motorcycles</option><option value="mixed">With motorcycles</option><option value="moped">Only mopeds</option></select></label>
+    <label id="ridersL">Fallen riders<select id="riders"><option value="up">Get up again</option><option value="stay">Stay on the ground</option></select></label>
+    <label id="rulesL">Autopilot<select id="rules"><option value="law">Limits, else 130</option><option value="fast">Limits, else flat out</option><option value="free">No speed limits</option></select></label>
+    <label id="pathL">Autopilot and line<select id="path"><option value="lane">In the right-hand lane</option><option value="ideal">Along the ideal line</option></select></label>
+    <h2 class="x wide" id="part2">Help while driving</h2>
+    <label class="x">Driving help<select id="aids"><option value="2">Full + brakes</option><option value="1">Some</option><option value="3">Only ABS and traction</option><option value="0">None</option></select></label>
+    <label class="x">Racing line<select id="line"><option value="on">On</option><option value="off">Off</option></select></label>
+    <label class="x">Gears<select id="gears"><option value="auto">Automatic</option><option value="manual">Manual</option></select></label>
+    <label id="arrowsL" class="x">Direction arrows<select id="arrows"><option value="signs">On</option><option value="voice">On, with voice</option><option value="off">Off</option></select></label>
+    <label id="codriverL" class="x">Co-driver<select id="codriver"><option value="voice">Voice, signs</option><option value="signs">Signs only</option><option value="off">Off</option></select></label>
+    <h2 class="x wide" id="part3">Car and ground</h2>
+    <label id="turfL" class="x">Grass and gravel<select id="turf"><option value="off">Harmless</option><option value="mild">Mild</option><option value="mid">Medium</option><option value="hard">Severe</option></select></label>
+    <label id="driftL" class="x">Drifting<select id="drift"><option value="off">Hardly</option><option value="some">A little</option><option value="much">A lot</option><option value="wild">Extreme</option></select></label>
+    <label class="x">Damage<select id="damage"><option value="off">Off</option><option value="light">Reduced</option><option value="full">Full</option></select></label>
+    <label id="perfL" class="x">Performance<select id="perf"><option value="equal">Equal cars</option><option value="real">Real</option></select></label>
+    <label class="x">Car setup<button id="setupBtn" class="pick"></button></label>
+    <label id="lawsL" class="x">Physics sliders<button id="lawsBtn" class="pick"></button></label>
+    <button id="moreBtn" class="wide"></button>
+    <div class="wide"><span id="teamName"></span><div id="teams" role="radiogroup" aria-label="Livery"></div></div>
+  </section>
+  <section id="tracks">
+    <div class="seg" id="groups" role="radiogroup" aria-label="Kind of track"></div>
+    <nav id="circuits" aria-label="Tracks"></nav>
+  </section>
+  <section id="garage">
+    <div class="seg" id="classes" role="radiogroup" aria-label="Class"></div>
+    <div id="cars" role="radiogroup" aria-label="Car"></div>
+  </section>
+  <button id="start"><span>Start</span></button>
+  <footer id="credit">All cars, drivers and tracks are invented.</footer>
+</main>
+
+<div id="hud" hidden>
+ <div class="view">
+  <div id="board"><i></i><div class="row" id="rPos"><b>P</b><span id="hPos"></span></div><div class="row"><b id="hUnit">L</b><span id="hLap"></span></div><div class="row gap" id="rGap"><span id="hGap"></span></div></div>
+  <ol id="tower"></ol>
+  <div id="way" aria-hidden="true"><i></i></div>
+  <div id="mapBox"><canvas id="map"></canvas><p id="corner"></p></div>
+  <div id="times"><p><small>Lap</small><span id="tNow"></span></p><p id="bestBox"><small>Best</small><span id="tBest"></span></p><p id="tDelta"></p></div>
+  <div id="note" hidden><svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="nArrow"/><path id="nHead"/></svg><b id="nGrade"></b><p><span id="nText"></span><small id="nNext"></small></p></div>
+  <div id="lesson" hidden><p><b id="lTitle"></b><small id="lStep"></small></p><p id="lText"></p><i id="lBar"></i><button id="lSkip">Skip</button></div>
+  <div id="dash"><div id="revs"></div><div class="in"><span id="gear"></span><span id="speed"></span><small>km/h</small><b id="lim" hidden></b><div id="pedals"><i></i><i></i></div></div></div>
+  <svg id="harm" viewBox="0 0 60 104" role="img" aria-label="Damage" hidden><rect id="dFront" x="13" y="3" width="34" height="13" rx="5"/><rect id="dFl" x="1" y="12" width="9" height="24" rx="4"/><rect id="dFr" x="50" y="12" width="9" height="24" rx="4"/><rect id="dCool" x="20" y="21" width="20" height="8" rx="4"/><rect id="dLeft" x="9" y="40" width="9" height="26" rx="4"/><rect id="dEngine" x="22" y="34" width="16" height="38" rx="5"/><rect id="dRight" x="42" y="40" width="9" height="26" rx="4"/><rect id="dRl" x="1" y="70" width="9" height="24" rx="4"/><rect id="dRr" x="50" y="70" width="9" height="24" rx="4"/><rect id="dRear" x="13" y="88" width="34" height="13" rx="5"/></svg>
+  <svg id="heat" viewBox="0 0 84 104" role="img" aria-label="Tyre and brake temperatures" hidden><g><rect x="1" y="1" width="38" height="49" rx="9"/><rect class="brake" x="7" y="36" width="26" height="9" rx="4.5"/><text x="20" y="29"></text></g><g><rect x="45" y="1" width="38" height="49" rx="9"/><rect class="brake" x="51" y="36" width="26" height="9" rx="4.5"/><text x="64" y="29"></text></g><g><rect x="1" y="54" width="38" height="49" rx="9"/><rect class="brake" x="7" y="89" width="26" height="9" rx="4.5"/><text x="20" y="82"></text></g><g><rect x="45" y="54" width="38" height="49" rx="9"/><rect class="brake" x="51" y="89" width="26" height="9" rx="4.5"/><text x="64" y="82"></text></g><g class="cell" hidden><rect x="40" y="2" width="4" height="100" rx="2"/><rect class="full" x="40" y="2" width="4" height="100" rx="2"/></g></svg>
+  <button id="stint" hidden><b id="sTyre"></b><span id="sLife"><i></i></span><span id="sFuel"></span><small id="sCall"></small></button>
+  <div id="crew" hidden><p><b id="cTitle"></b><span id="cTime"></span></p><div id="cRows"></div><small id="cHint"></small></div>
+  <p id="duel" hidden></p>
+  <p id="auto" hidden><span>Autopilot</span><small id="autoTip">Drag to look round</small></p>
+  <div id="msg" role="status"></div>
+ </div>
+  <p id="fps" hidden><b id="fpsN"></b> fps</p>
+  <div id="extra"><button id="turboBtn" hidden><i></i><span>Turbo</span></button><button id="fastBtn" aria-label="Fast forward" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg><b id="fastN">1x</b></button></div>
+  <div id="touch">
+    <div class="zone" id="gasZone"><div class="stick" id="gasStick"><i></i><small>Throttle</small></div></div>
+    <button id="brakePad"><span>Brake</span></button>
+    <div class="zone" id="steerZone"><div class="stick" id="steerStick"><i></i><small>Steer</small></div></div>
+    <button id="shiftDown" aria-label="Gear down">-</button><button id="shiftUp" aria-label="Gear up">+</button>
+    <button id="resetBtn" aria-label="Back onto the road">R</button><button id="camBtn" aria-label="Camera">C</button><button id="backBtn" aria-label="Look back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 7l7 6 7-6M5 13l7 6 7-6"/></svg></button><button id="pauseBtn" aria-label="Pause">II</button>
+  </div>
+</div>
+
+<div id="overlay" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="oTitle"><h2 id="oTitle"></h2><div id="oBody"></div><div class="btns" id="oBtns"></div></div></div>
+<div id="loading" hidden><span></span><i></i></div>
+<script type="module" src="src/main.js"></script>
+<script type="module" src="src/install.js"></script>
+<script src="src/update.js?v=38"></script>
+</body>
+</html>

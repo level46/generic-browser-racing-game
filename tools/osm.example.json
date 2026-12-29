@@ -1,0 +1,9 @@
+{
+  "parkloop": {
+    "name": "Park loop",
+    "place": "Narrow road round a large park",
+    "kind": "loop",
+    "via": [[51.4527, -0.2625], [51.4350, -0.2590], [51.4290, -0.2915], [51.4500, -0.2945]],
+    "width": 7
+  }
+}
